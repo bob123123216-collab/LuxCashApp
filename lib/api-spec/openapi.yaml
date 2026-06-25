@@ -1,0 +1,551 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: Cash App clone API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: session
+    description: Key-gate session operations
+  - name: admin
+    description: Admin operations
+  - name: profile
+    description: Cash App profile lookup
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /session/validate:
+    post:
+      operationId: validateKey
+      tags: [session]
+      summary: Validate key and load session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KeyValidateInput"
+      responses:
+        "200":
+          description: Validation result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KeyValidateResult"
+
+  /session/heartbeat:
+    post:
+      operationId: heartbeat
+      tags: [session]
+      summary: Send heartbeat to keep session alive
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HeartbeatInput"
+      responses:
+        "200":
+          description: Heartbeat result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResult"
+
+  /session/payment:
+    post:
+      operationId: recordPayment
+      tags: [session]
+      summary: Record a payment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentInput"
+      responses:
+        "200":
+          description: Payment result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentResult"
+
+  /session/profile:
+    post:
+      operationId: syncProfile
+      tags: [session]
+      summary: Sync profile changes
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProfileSyncInput"
+      responses:
+        "200":
+          description: Sync result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResult"
+
+  /cash-profile:
+    get:
+      operationId: getCashProfile
+      tags: [profile]
+      summary: Look up a Cash App profile by cashtag
+      parameters:
+        - name: tag
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Profile result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CashProfile"
+
+  /admin/login:
+    post:
+      operationId: adminLogin
+      tags: [admin]
+      summary: Admin login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminLoginInput"
+      responses:
+        "200":
+          description: Login result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResult"
+
+  /admin/logout:
+    post:
+      operationId: adminLogout
+      tags: [admin]
+      summary: Admin logout
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResult"
+
+  /admin/check:
+    get:
+      operationId: adminCheck
+      tags: [admin]
+      summary: Check if admin is authenticated
+      responses:
+        "200":
+          description: Auth status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResult"
+
+  /admin/keys:
+    get:
+      operationId: getKeys
+      tags: [admin]
+      summary: Get all keys
+      responses:
+        "200":
+          description: Keys list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdminKey"
+    post:
+      operationId: createKey
+      tags: [admin]
+      summary: Create a new key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KeyCreateInput"
+      responses:
+        "200":
+          description: Created key
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KeyCreateResult"
+
+  /admin/keys/{id}/status:
+    patch:
+      operationId: setKeyStatus
+      tags: [admin]
+      summary: Set key status (active or revoked)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KeyStatusInput"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResult"
+
+  /admin/keys/{id}/reset-hwid:
+    post:
+      operationId: resetHwid
+      tags: [admin]
+      summary: Reset device binding for a key
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Reset done
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResult"
+
+  /admin/keys/{id}:
+    delete:
+      operationId: deleteKey
+      tags: [admin]
+      summary: Delete a key
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResult"
+
+  /admin/keys/{key}/detail:
+    get:
+      operationId: getKeyDetail
+      tags: [admin]
+      summary: Get key detail with activity log
+      parameters:
+        - name: key
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Key detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KeyDetail"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    OkResult:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        reason:
+          type: ["string", "null"]
+      required:
+        - ok
+
+    KeyValidateInput:
+      type: object
+      properties:
+        key:
+          type: string
+        hwid:
+          type: string
+      required:
+        - key
+        - hwid
+
+    SessionProfile:
+      type: object
+      properties:
+        username:
+          type: string
+        balance:
+          type: number
+        avatar:
+          type: ["string", "null"]
+      required:
+        - username
+        - balance
+        - avatar
+
+    SessionTransaction:
+      type: object
+      properties:
+        id:
+          type: string
+        username:
+          type: string
+        amount:
+          type: number
+        note:
+          type: string
+        date:
+          type: number
+      required:
+        - id
+        - username
+        - amount
+        - note
+        - date
+
+    KeyValidateResult:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        reason:
+          type: ["string", "null"]
+        profile:
+          $ref: "#/components/schemas/SessionProfile"
+        transactions:
+          type: array
+          items:
+            $ref: "#/components/schemas/SessionTransaction"
+      required:
+        - ok
+
+    HeartbeatInput:
+      type: object
+      properties:
+        key:
+          type: string
+        hwid:
+          type: string
+        screen:
+          type: string
+      required:
+        - key
+        - hwid
+        - screen
+
+    PaymentInput:
+      type: object
+      properties:
+        key:
+          type: string
+        hwid:
+          type: string
+        username:
+          type: string
+        amount:
+          type: number
+        note:
+          type: string
+      required:
+        - key
+        - hwid
+        - username
+        - amount
+        - note
+
+    PaymentResult:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        balance:
+          type: ["number", "null"]
+      required:
+        - ok
+
+    ProfileSyncInput:
+      type: object
+      properties:
+        key:
+          type: string
+        hwid:
+          type: string
+        username:
+          type: ["string", "null"]
+        balance:
+          type: ["number", "null"]
+        avatar:
+          type: ["string", "null"]
+      required:
+        - key
+        - hwid
+
+    CashProfile:
+      type: object
+      properties:
+        found:
+          type: boolean
+        cashtag:
+          type: string
+        displayName:
+          type: ["string", "null"]
+        avatarUrl:
+          type: ["string", "null"]
+        initial:
+          type: ["string", "null"]
+        accentColor:
+          type: ["string", "null"]
+        isVerified:
+          type: boolean
+      required:
+        - found
+        - cashtag
+        - isVerified
+
+    AdminLoginInput:
+      type: object
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+      required:
+        - username
+        - password
+
+    AdminKey:
+      type: object
+      properties:
+        id:
+          type: integer
+        key:
+          type: string
+        label:
+          type: ["string", "null"]
+        status:
+          type: string
+        hwid:
+          type: ["string", "null"]
+        holderUsername:
+          type: ["string", "null"]
+        holderAvatar:
+          type: ["string", "null"]
+        balance:
+          type: number
+        currentScreen:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        redeemedAt:
+          type: ["string", "null"]
+        lastSeenAt:
+          type: ["string", "null"]
+      required:
+        - id
+        - key
+        - status
+        - balance
+        - createdAt
+
+    KeyCreateInput:
+      type: object
+      properties:
+        label:
+          type: string
+        balance:
+          type: number
+      required:
+        - balance
+
+    KeyCreateResult:
+      type: object
+      properties:
+        key:
+          type: string
+      required:
+        - key
+
+    KeyStatusInput:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    ActivityEntry:
+      type: object
+      properties:
+        id:
+          type: integer
+        event:
+          type: string
+        detail:
+          type: ["string", "null"]
+        path:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+      required:
+        - id
+        - event
+        - createdAt
+
+    KeyDetail:
+      type: object
+      properties:
+        key:
+          $ref: "#/components/schemas/AdminKey"
+        activity:
+          type: array
+          items:
+            $ref: "#/components/schemas/ActivityEntry"
+      required:
+        - key
+        - activity
